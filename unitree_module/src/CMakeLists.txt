@@ -10,6 +10,11 @@ set(SRC_Include common.h
                 unitree_device.h
                 unitree_channel.h
                 sensor_data_listener.h
+                BmsState.hpp
+                IMUState.hpp
+                MotorState.hpp
+                SportModeState.hpp
+                LowState.hpp
 )
 
 set(SRC_Srcs module_dll.cpp
@@ -17,6 +22,11 @@ set(SRC_Srcs module_dll.cpp
              unitree_device.cpp
              unitree_channel.cpp
              sensor_data_listener.cpp
+             BmsState.cpp
+             IMUState.cpp
+             MotorState.cpp
+             SportModeState.cpp
+             LowState.cpp
 )
 
 prepend_include(${TARGET_FOLDER_NAME} SRC_Include)
@@ -45,6 +55,7 @@ endif()
 target_link_libraries(${LIB_NAME}
     PUBLIC
     daq::opendaq
+    CycloneDDS::ddsc
     CycloneDDS-CXX::ddscxx
     cyclonedata
 )

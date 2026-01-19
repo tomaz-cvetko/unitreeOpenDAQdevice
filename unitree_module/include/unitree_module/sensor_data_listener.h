@@ -1,17 +1,16 @@
 #pragma once
 #include <unitree_module/common.h>
+#include <unitree_module/LowState.hpp>
 
 /* Include the C++ DDS API. */
 #include "dds/dds.hpp"
 #include "dds/domain/qos/DomainParticipantQos.hpp"
 
-#include "CycloneData.hpp"
-
 BEGIN_NAMESPACE_UNITREE_MODULE
 
 namespace
 {
-    using MsgType_ = CycloneData::Msg;
+    using MsgType_ = unitree_go::msg::dds_::LowState_;
 }
 
 class SensorDataListener : public virtual dds::sub::DataReaderListener<MsgType_>
@@ -22,7 +21,7 @@ public:
     using ArgType = std::vector<int16_t>&&;
     inline static std::string GetTopicName()
     {
-        return "CycloneData_Msg";
+        return "rt/lowstate";
     }
 
     explicit SensorDataListener(const std::function<void(std::vector<int16_t>&&)>& func);
