@@ -25,6 +25,14 @@ namespace
     constexpr size_t MaxQueuedSamples = 5000;
     // The acquisition thread wakes up at least this often, so partly filled packets are sent out on time.
     constexpr auto AcqWakeupPeriod = std::chrono::milliseconds(10);
+
+    // A failed publish loses that batch of samples, but must not end the acquisition thread: an exception leaving
+    // a std::thread terminates the whole server. The first errors are printed, then only every 1000th.
+    void reportAcqError(uint64_t count, const char* what)
+    {
+        if (count <= 10 || count % 1000 == 0)
+            std::cerr << "Acquisition error #" << count << ": " << what << std::endl;
+    }
 }
 
 UnitreeDevice::UnitreeDevice(const ContextPtr& ctx, const ComponentPtr& parent)
@@ -181,6 +189,7 @@ void UnitreeDevice::acqLoop()
 
     std::vector<SensorDataListenerLowState::BufferS> samples;
     uint64_t reportedDrops = 0;
+    uint64_t acqErrors = 0;
 
     while (true)
     {
@@ -204,7 +213,18 @@ void UnitreeDevice::acqLoop()
         }
 
         // Also called without samples, so the channel can send a partly filled packet that has waited long enough
-        channel1.asPtr<IDogChannel>()->publishSamples(getMicroSecondsSinceDeviceStart(), samples);
+        try
+        {
+            channel1.asPtr<IDogChannel>()->publishSamples(getMicroSecondsSinceDeviceStart(), samples);
+        }
+        catch (const std::exception& e)
+        {
+            reportAcqError(++acqErrors, e.what());
+        }
+        catch (...)
+        {
+            reportAcqError(++acqErrors, "unknown error");
+        }
     }
 }
 

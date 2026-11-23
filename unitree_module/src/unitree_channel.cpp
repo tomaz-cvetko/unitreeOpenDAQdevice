@@ -267,6 +267,13 @@ void UnitreeChannel::appendSample(const DogSample& sample, uint64_t sampleTime, 
 
 void UnitreeChannel::sendBlock()
 {
+    // Emptied even when sending throws: a failed block is dropped, not sent again (and grown) with the next samples
+    struct ClearOnExit
+    {
+        std::vector<DogSample>& samples;
+        ~ClearOnExit() { samples.clear(); }
+    } clearOnExit{block};
+
     const size_t sampleCount = block.size();
 
     auto domainPacket = DataPacket(timeSignal.getDescriptor(), sampleCount, blockStartTime);
@@ -280,8 +287,6 @@ void UnitreeChannel::sendBlock()
             valueSignal.write(packetData, i, block[i]);
         valueSignal.signal.sendPacket(packet);
     }
-
-    block.clear();
 }
 
 std::string UnitreeChannel::getEpoch()

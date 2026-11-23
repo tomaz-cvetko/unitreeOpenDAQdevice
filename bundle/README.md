@@ -21,6 +21,26 @@ Nothing has to be installed. Visual Studio, CycloneDDS, openDAQ and the Visual C
 2. **Windows Firewall:** the first time, Windows asks whether `server_example.exe` may communicate on networks. Allow it, at least on *private* networks. Without that, no data arrives from the robot (DDS uses UDP) and clients can't connect (openDAQ uses TCP).
 3. Keep the window open while measuring. Press **Enter** in it to stop.
 
+## If the server stops by itself
+
+The window then stays open and shows what went wrong: an `ERROR: ...` line (it could not start) or a `FATAL: ...` line (it crashed; the line names the program part, e.g. `ddsc.dll` = CycloneDDS), followed by the exit code. Send a screenshot of the window.
+
+To also record what CycloneDDS was doing (network adapters, discovery of the robot), start it from a command prompt in this folder with
+
+```
+start_server.bat trace
+```
+
+Each start then writes `bin\cyclonedds-trace-<process id>.log`. Send the log of the run that failed.
+
+To check whether the crash comes from how CycloneDDS compares the robot's data type with ours, start it with
+
+```
+start_server.bat trace notypeinfo
+```
+
+It then matches the robot's `rt/lowstate` data by type name only. Start it like this a few times and note whether it still fails, and how often, compared with a plain `start_server.bat`.
+
 ## Connecting a client
 
 - **DewesoftX:** add the openDAQ device **Robot dog**. It is found automatically on the local network.
