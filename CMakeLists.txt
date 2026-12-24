@@ -6,7 +6,9 @@ project(${REPO_NAME} VERSION 1.0.0)
 
 # ==== CycloneDDS (see README, "CycloneDDS setup") ====
 # One install prefix holding Debug (ddscd, ddscxxd) and Release (ddsc, ddscxx) builds, made by tools/setup_cyclonedds.ps1.
-set(CYCLONEDDS_REQUIRED_VERSION 11.0.1)
+# 0.11.0 = the unreleased master snapshot cyclonedds e358ae2a / cyclonedds-cxx a1260f07 (25 Nov 2025), which the
+# generated Unitree types were made with. Every master build of 2022-2025 reports 0.11.0, so the commit can't be checked here.
+set(CYCLONEDDS_REQUIRED_VERSION 0.11.0)
 if (POLICY CMP0144)
     cmake_policy(SET CMP0144 NEW) # CYCLONEDDS_ROOT is also honoured as a find_package search root
 endif()

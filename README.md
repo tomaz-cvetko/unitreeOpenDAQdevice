@@ -35,12 +35,12 @@ Still in PowerShell, in the `unitreeOpenDAQdevice` folder:
 powershell -ExecutionPolicy Bypass -File tools\setup_cyclonedds.ps1
 ```
 
-It ends with a green line *"CycloneDDS 11.0.1 (Debug + Release) installed to: C:\Users\<you>\cyclonedds-11.0.1"*. If it stops with a red error, check that Visual Studio (step 1) and Git are installed, then run it again.
+It ends with a green line *"CycloneDDS 0.11.0 (…, Debug + Release) installed to: C:\Users\<you>\cyclonedds-0.11.0-e358ae2"*. If it stops with a red error, check that Visual Studio (step 1) and Git are installed, then run it again.
 
 ### 4. Tell the project where CycloneDDS is
 
 ```powershell
-setx CYCLONEDDS_ROOT "$env:USERPROFILE\cyclonedds-11.0.1"
+setx CYCLONEDDS_ROOT "$env:USERPROFILE\cyclonedds-0.11.0-e358ae2"
 ```
 
 This sets a permanent user environment variable. Programs only see it after they are started again, so **close all Visual Studio windows now**, if any are open.
@@ -51,7 +51,7 @@ This sets a permanent user environment variable. Programs only see it after they
    - Don't use *Open a project or solution*. There is no `.sln` file; Visual Studio works directly from the CMake files.
 2. Visual Studio starts **configuring** the project automatically. Watch the progress in the **Output** window (**View → Output**, then *Show output from:* **CMake**).
    - **The first time takes a long time** (roughly 20 minutes or more), because openDAQ is downloaded and prepared. Wait until the Output window says *"CMake generation finished"*.
-   - If it says *"CycloneDDS 11.0.1 (C and C++) not found"*, step 4 didn't take effect. Close Visual Studio completely, start it again, and use **Project → Delete Cache and Reconfigure**.
+   - If it says *"CycloneDDS 0.11.0 (C and C++) not found"*, step 4 didn't take effect. Close Visual Studio completely, start it again, and use **Project → Delete Cache and Reconfigure**.
 3. In the toolbar at the top, the configuration drop-down shows **x64 Debug**. Leave it for development, or pick **x64 Release** for a fast, optimised build. Each choice is configured and built separately, so the first build of each one takes long.
 
 ### 6. Build
@@ -113,13 +113,13 @@ To get newer code, run `git pull` in the project folder, then build again (step 
 
 - **Visual Studio 2022 (17.4 or newer) or Visual Studio 2026**, with the *Desktop development with C++* workload. That workload includes *C++ CMake tools for Windows*, which provides CMake and Ninja.
 - **Git**. It must be on `PATH`, because openDAQ and CycloneDDS are fetched with it.
-- CycloneDDS **11.0.1**, C and C++, installed **in both Debug and Release** as described below.
+- CycloneDDS **0.11.0** (a `master` snapshot, see below), C and C++, installed **in both Debug and Release** as described below.
 
 ## CycloneDDS setup (once per machine)
 
-The project needs CycloneDDS and CycloneDDS-CXX **11.0.1**. The Unitree message types in `unitree_module/include/unitree_module/*State.hpp` are generated code, and they only compile against that version.
+The project needs CycloneDDS and CycloneDDS-CXX at an unreleased `master` snapshot whose version string is **0.11.0**: `cyclonedds` commit `e358ae2a` and `cyclonedds-cxx` commit `a1260f07`, i.e. `master` as of 25 November 2025. The Unitree message types in `unitree_module/include/unitree_module/*State.hpp` are generated code made with that snapshot's IDL compiler (their header says *Cyclone DDS: v0.11.0*), and the first working version of this project ran on it. The robot itself runs CycloneDDS 0.10.2; different versions talk to each other over the network.
 
-> Older notes and generated headers mention "Cyclone DDS v0.11.0". That was the version string of CycloneDDS's development `master` branch before it was released as 11.0.0. There is no 0.11.0 release, and 11.0.1 is the matching release.
+> The 11.0.x releases descend directly from this snapshot. The project used 11.0.1 for a while, but a PC connected to the robot then crashed now and then at startup, so it went back to the snapshot to rule CycloneDDS in or out. To build 11.0.1 instead, run `tools\setup_cyclonedds.ps1 -Version 11.0.1 -CRef 11.0.1 -CxxRef 11.0.1 -Prefix <dir>` and set `CYCLONEDDS_REQUIRED_VERSION` in `CMakeLists.txt` to `11.0.1`.
 
 ### Why a special install is needed
 
@@ -137,29 +137,34 @@ powershell -ExecutionPolicy Bypass -File tools\setup_cyclonedds.ps1
 
 The script:
 
-1. Clones `cyclonedds` and `cyclonedds-cxx` at tag `11.0.1` into `%USERPROFILE%\cyclonedds-build`.
-2. Builds and installs each in Debug and Release into `%USERPROFILE%\cyclonedds-11.0.1`.
+1. Fetches `cyclonedds` and `cyclonedds-cxx` at the commits above into `%USERPROFILE%\cyclonedds-build`.
+2. Builds and installs each in Debug and Release into `%USERPROFILE%\cyclonedds-0.11.0-e358ae2`.
 3. Turns off OpenSSL/DDS-Security (not used by the Go2), so the result has no extra DLL dependencies.
 
 It takes about 5–10 minutes. Options:
 - `-Prefix <dir>`: install somewhere else.
 - `-Generator "Visual Studio 17 2022"`: pick a specific Visual Studio. By default the newest installed one is used.
+- `-CRef`, `-CxxRef`, `-Version`: build another tag or commit (see the note above).
 
 Then tell the project where CycloneDDS is, and **restart Visual Studio** so it picks up the variable:
 
 ```powershell
-setx CYCLONEDDS_ROOT "$env:USERPROFILE\cyclonedds-11.0.1"
+setx CYCLONEDDS_ROOT "$env:USERPROFILE\cyclonedds-0.11.0-e358ae2"
 ```
 
 > If you use both VS 2022 and VS 2026, build CycloneDDS with **VS 2022** (`-Generator "Visual Studio 17 2022"`). Libraries built by an older compiler work with a newer one, not the other way round.
 
 ### Manual
 
-Equivalent commands, if you prefer to run them yourself. `<prefix>` is any folder, for example `C:\sdk\cyclonedds-11.0.1`.
+Equivalent commands, if you prefer to run them yourself. `<prefix>` is any folder, for example `C:\sdk\cyclonedds-0.11.0-e358ae2`.
 
 ```powershell
-git clone --depth 1 --branch 11.0.1 https://github.com/eclipse-cyclonedds/cyclonedds.git
-git clone --depth 1 --branch 11.0.1 https://github.com/eclipse-cyclonedds/cyclonedds-cxx.git
+git init cyclonedds
+git -C cyclonedds fetch --depth 1 https://github.com/eclipse-cyclonedds/cyclonedds.git e358ae2ae0cef467643e1c2bcbe44ce801e4228c
+git -C cyclonedds checkout FETCH_HEAD
+git init cyclonedds-cxx
+git -C cyclonedds-cxx fetch --depth 1 https://github.com/eclipse-cyclonedds/cyclonedds-cxx.git a1260f0735251a11a0dbe3da04c96d3e06411828
+git -C cyclonedds-cxx checkout FETCH_HEAD
 
 cmake -S cyclonedds -B build-c -A x64 -DCMAKE_INSTALL_PREFIX=<prefix> -DCMAKE_DEBUG_POSTFIX=d -DENABLE_SSL=OFF -DENABLE_SECURITY=OFF -DENABLE_LTO=OFF -DBUILD_DDSPERF=OFF
 cmake --build build-c --config Debug   --target install
@@ -186,7 +191,7 @@ The CMake cache variable `CYCLONEDDS_ROOT` must point to `<prefix>`. It defaults
             "name": "my-debug",
             "displayName": "My x64 Debug",
             "inherits": "x64-debug",
-            "cacheVariables": { "CYCLONEDDS_ROOT": "C:/sdk/cyclonedds-11.0.1" }
+            "cacheVariables": { "CYCLONEDDS_ROOT": "C:/sdk/cyclonedds-0.11.0-e358ae2" }
         }
     ]
 }
@@ -263,7 +268,7 @@ py tools\check_stream.py --seconds 20
 
 | Symptom | Cause / fix |
 |---|---|
-| Configure error *"CycloneDDS 11.0.1 (C and C++) not found"* | `CYCLONEDDS_ROOT` is not set or is wrong. Set it, then in Visual Studio use **Project → Delete Cache and Reconfigure** (or restart VS after `setx`). |
+| Configure error *"CycloneDDS 0.11.0 (C and C++) not found"* | `CYCLONEDDS_ROOT` is not set or is wrong. Set it, then in Visual Studio use **Project → Delete Cache and Reconfigure** (or restart VS after `setx`). |
 | Configure error *"… has no DEBUG libraries"* | CycloneDDS was installed in one configuration only. Re-run `tools\setup_cyclonedds.ps1`. |
 | `Error loading module "unitree_module…": … Error: 126` | A DLL next to the module is missing (usually `ddsc*.dll`/`ddscxx*.dll`). Rebuild the `unitree_module` target, which copies them. |
 | `LNK2038 … _ITERATOR_DEBUG_LEVEL` | Debug and Release libraries are being mixed. Use a CycloneDDS install made as described above. |
